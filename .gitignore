@@ -1,0 +1,10 @@
+
+bin/
+obj/
+.vs/
+publish/
+executable/
+*.exe
+*.zip
+appsettings.json
+appsettings.*.json

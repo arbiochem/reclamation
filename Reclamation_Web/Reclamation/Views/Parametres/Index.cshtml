@@ -1,0 +1,13 @@
+@model List<TypeRecl>
+@{ ViewData["Title"] = "Paramètres"; }
+<h2>Paramètres</h2><a href="/">Accueil</a> · <a href="/Parametres/Export">Exporter (CSV)</a>
+<h3>Ajouter un type</h3>
+<form asp-action="Type" method="post"><input name="nom" required><button>Ajouter</button></form>
+<h3>Enregistrer un poste technicien</h3>
+<form asp-action="Ajouter" method="post">
+<input name="mac" value="@ViewBag.Mac" placeholder="AA-BB-CC-DD-EE-FF" required><input name="nom" placeholder="Nom du technicien" required>
+<select name="type">@foreach (var t in Model) { <option value="@t.Id">@t.Nom</option> }</select><button>Enregistrer</button></form>
+@foreach (Poste p in ViewBag.Postes)
+{
+<form asp-action="Supprimer" asp-route-id="@p.Id" method="post" class="ligne">@p.TypeRecl!.Nom : @p.Nom (@p.Mac) <button>Supprimer</button></form>
+}

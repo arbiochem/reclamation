@@ -1,0 +1,11 @@
+@model List<TypeRecl>
+@{ ViewData["Title"] = "Réclamations"; }
+<h2>Nouvelle réclamation</h2><small>Poste : @(ViewBag.Mac ?? "MAC introuvable") · <a href="/Parametres">Paramètres</a></small>
+<form id="f" method="post">@Html.AntiForgeryToken()
+<select name="type">@foreach (var t in Model) { <option value="@t.Id">@t.Nom</option> }</select>
+<input name="nom" placeholder="Votre nom" required><textarea name="message" placeholder="Message" required></textarea><button>Envoyer</button></form>
+<button onclick="Notification.requestPermission()" hidden>Activer les notifications</button>
+<h2>Notifications</h2><div id="l"></div>
+@section Scripts {
+<script src="~/js/app.js" asp-append-version="true"></script>
+}

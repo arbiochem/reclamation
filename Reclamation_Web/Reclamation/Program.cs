@@ -1,0 +1,14 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Reclamation;
+using Reclamation.Services;
+var b = WebApplication.CreateBuilder(args);
+b.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+b.Services.AddDbContext<Db>(o => o.UseSqlServer(b.Configuration.GetConnectionString("Sql"), s => s.UseCompatibilityLevel(120)));
+b.Services.AddHttpClient<Glpi>();
+var app = b.Build();
+using (var s = app.Services.CreateScope()) s.ServiceProvider.GetRequiredService<Db>().Database.EnsureCreated();
+app.UseStaticFiles();
+app.UseRouting();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.Run();

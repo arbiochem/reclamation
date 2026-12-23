@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body>
+    <header><b>Réclamations</b><nav><a href="/">Accueil</a><a href="/Parametres">Paramètres</a></nav></header>
+    <main>@RenderBody()</main>
+    @await RenderSectionAsync("Scripts", required: false)
+    <footer>Développé par l'équipe IT Arbiochem © @DateTime.Now.Year</footer>
+</body>
+</html>
