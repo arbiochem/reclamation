@@ -5,8 +5,9 @@
 <h2>Nouvelle réclamation</h2><small>Poste : @(ViewBag.Mac ?? "MAC introuvable") · <a href="/Parametres">Paramètres</a></small>
 <form id="f" method="post">
     @Html.AntiForgeryToken()
-<select name="type" required hidden>@foreach (var t in Model) { <option value="@t.Id">@t.Nom</option> }</select>
-<select name="nature"><option value="1">Incident</option><option value="2">Demande</option></select>
+
+<h6>Type :</h6><select name="type" required>@foreach (var t in Model) { <option value="@t.Id">@t.Nom</option> }</select>
+<h6>Nature :</h6><select name="nature"><option value="1">Incident</option><option value="2">Demande</option></select>
 <select name="lieu">
     <option value="0">-- Lieu --</option>
     @foreach (var x in (List<Lieu>)ViewBag.Lieux) {
