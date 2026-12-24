@@ -2,7 +2,6 @@
     @using Reclamation.Services
     @{ var users = (List<Utilisateur>)ViewBag.Users; }
     @{ ViewData["Title"] = "Paramètres"; }
-    <h2>Paramètres</h2><a href="/">Accueil</a> · <a href="/Parametres/Export">Exporter (CSV)</a>
     <h3>Exporter (CSV)</h3>
     <form action="/Parametres/Export" method="get">
         <label>Du <input type="date" name="du"></label>
