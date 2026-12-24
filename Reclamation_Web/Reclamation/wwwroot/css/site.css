@@ -21,23 +21,17 @@ main>button{background:#fff;color:#0f766e;border:1px solid #0f766e}
 .ligne button{background:#b91c1c}
 #popups{position:fixed;right:16px;bottom:16px;width:min(340px,90vw);display:flex;flex-direction:column;gap:10px}
 .popup{padding:14px 16px;background:#fff;border-top:4px solid #0f766e;box-shadow:0 8px 28px #0003;white-space:pre-line;cursor:pointer}
-body {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh
-}
-
-main {
-    width: 100%;
-    flex: 1 0 auto
-}
-
-footer {
-    margin-top: auto;
-    padding: 12px 24px;
-    background: #0f766e;
-    color: #fff;
-    font-size: .9rem;
-    font-weight: normal;
-    text-align: center
-}
+.tags{flex-basis:100%;position:relative}
+.tags input{width:100%}
+.puces{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.puces .puce{padding:3px 10px;font-size:.85rem;background:#e2e8f0;color:#1f2933}
+.puces .puce:hover{background:#cbd5e1}
+.suggestions{position:absolute;left:0;right:0;z-index:20;max-height:220px;overflow-y:auto;background:#fff;box-shadow:0 8px 20px #0002}
+.suggestions div{padding:7px 12px;cursor:pointer}
+.suggestions div:first-child,.suggestions div:hover{background:#fbbf24}
+dialog{width:min(420px,92vw);padding:18px;border:0;border-radius:8px;box-shadow:0 12px 40px #0006}
+dialog textarea,dialog select{width:100%;margin-bottom:10px}
+dialog button{margin-right:8px}
+body{display:flex;flex-direction:column;min-height:100vh}
+main{width:100%;flex:1 0 auto}
+footer{margin-top:auto;padding:12px 24px;background:#0f766e;color:#fff;font-size:.9rem;text-align:center}

@@ -16,6 +16,11 @@ public class HomeController(Db db, Glpi glpi) : Controller
     public async Task<IActionResult> Index()
     {
         ViewBag.Mac = MacClient;
+        // la page reste accessible même si GLPI ne répond pas
+        try { ViewBag.Users = await glpi.Utilisateurs(); }
+        catch (HttpRequestException) { ViewBag.Users = new List<Utilisateur>(); }
+        try { ViewBag.Lieux = await glpi.Lieux(); }
+        catch (HttpRequestException) { ViewBag.Lieux = new List<Lieu>(); }
         return View(await db.Types.ToListAsync());
     }
 
@@ -36,20 +41,21 @@ public class HomeController(Db db, Glpi glpi) : Controller
     static string Duree(TimeSpan t) => $"{(int)t.TotalHours} h {t.Minutes:00} min";
 
     [HttpPost]
-    public async Task<IActionResult> Envoyer(int type, string nom, string message)
+    public async Task<IActionResult> Envoyer(int type, int demandeur, int[] observateurs, string message, int nature, int lieu)
     {
         var mac = MacClient;
         var t = await db.Types.FindAsync(type);
-        if (mac == null || t == null || string.IsNullOrWhiteSpace(nom) || string.IsNullOrWhiteSpace(message))
+        var nom = (await glpi.Utilisateurs()).FirstOrDefault(u => u.Id == demandeur)?.Nom;
+        if (mac == null || t == null || nom == null || string.IsNullOrWhiteSpace(message))
             return BadRequest("Champs manquants ou adresse MAC introuvable.");
-        var id = await glpi.Creer($"[{t.Nom}] Réclamation de {nom}", message);
+        var id = await glpi.Creer($"[{t.Nom}] Réclamation de {nom}", message, demandeur, observateurs, nature, lieu);
         db.Demandes.Add(new Demande { TypeReclId = type, Expediteur = nom, MacExpediteur = mac, Message = message, GlpiId = id });
         await db.SaveChangesAsync();
         return Ok();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Agir(int id, string action2, string? solution)
+    public async Task<IActionResult> Agir(int id, string action2, string? solution, int lieu)
     {
         var mac = MacClient;
         var d = await db.Demandes.FindAsync(id);
@@ -67,8 +73,14 @@ public class HomeController(Db db, Glpi glpi) : Controller
         {
             if (string.IsNullOrWhiteSpace(solution)) return BadRequest("Indiquez ce que vous avez fait.");
             d.Solution = solution.Trim();
-            await glpi.Resoudre(d.GlpiId, p.Nom + " : " + d.Solution);
-            d.Statut = Statut.Resolu; d.ResoluLe = DateTime.UtcNow;
+            var fin = DateTime.UtcNow;
+            try
+            {
+                await glpi.Completer(d.GlpiId, p.GlpiUserId, d.PrisLe ?? fin, fin, lieu);
+                await glpi.Resoudre(d.GlpiId, p.Nom + " : " + d.Solution);
+            }
+            catch (HttpRequestException ex) { return BadRequest(ex.Message); }
+            d.Statut = Statut.Resolu; d.ResoluLe = fin;
         }
         else if (action2 == "cloturer" && d.MacExpediteur == mac && d.Statut == Statut.Resolu)
         {

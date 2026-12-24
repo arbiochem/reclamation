@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Reclamation.Services;
 namespace Reclamation.Controllers;
-public class ParametresController(Db db, IConfiguration cfg) : Controller
+public class ParametresController(Db db, IConfiguration cfg, Glpi glpi) : Controller
 {
     // Utilisateur : admin / mot de passe : AdminPassword (appsettings.json)
     public override void OnActionExecuting(ActionExecutingContext c)
@@ -20,6 +20,8 @@ public class ParametresController(Db db, IConfiguration cfg) : Controller
     public async Task<IActionResult> Index()
     {
         ViewBag.Mac = Mac.Lire(HttpContext);
+        try { ViewBag.Users = await glpi.Utilisateurs(); }
+        catch (HttpRequestException) { ViewBag.Users = new List<Utilisateur>(); }
         ViewBag.Postes = await db.Postes.Include(p => p.TypeRecl).ToListAsync();
         return View(await db.Types.ToListAsync());
     }
@@ -28,11 +30,12 @@ public class ParametresController(Db db, IConfiguration cfg) : Controller
         if (!string.IsNullOrWhiteSpace(nom)) { db.Types.Add(new TypeRecl { Nom = nom.Trim() }); await db.SaveChangesAsync(); }
         return RedirectToAction("Index");
     }
-    [HttpPost] public async Task<IActionResult> Ajouter(string mac, string nom, int type)
+    [HttpPost] public async Task<IActionResult> Ajouter(string mac, string? nom, int type, int glpiUser)
     {
+        if (glpiUser > 0) nom = (await glpi.Utilisateurs()).FirstOrDefault(u => u.Id == glpiUser)?.Nom;
         mac = (mac ?? "").Trim().ToUpper().Replace(':', '-');
         if (mac.Length == 17 && !string.IsNullOrWhiteSpace(nom) && await db.Types.AnyAsync(t => t.Id == type))
-        { db.Postes.Add(new Poste { Mac = mac, Nom = nom.Trim(), TypeReclId = type }); await db.SaveChangesAsync(); }
+        { db.Postes.Add(new Poste { Mac = mac, Nom = nom.Trim(), GlpiUserId = glpiUser, TypeReclId = type }); await db.SaveChangesAsync(); }
         return RedirectToAction("Index");
     }
     [HttpPost] public async Task<IActionResult> Supprimer(int id)
@@ -40,9 +43,21 @@ public class ParametresController(Db db, IConfiguration cfg) : Controller
         await db.Postes.Where(p => p.Id == id).ExecuteDeleteAsync();
         return RedirectToAction("Index");
     }
-    public async Task<IActionResult> Export()
+
+    public async Task<IActionResult> Export(DateTime? du, DateTime? au)
     {
-        var l = await db.Demandes.Include(d => d.TypeRecl).ToListAsync();
+        var requete = db.Demandes.Include(d => d.TypeRecl).AsQueryable();
+        if (du != null)
+        {
+            var debut = du.Value.Date.ToUniversalTime();
+            requete = requete.Where(d => d.CreeLe >= debut);
+        }
+        if (au != null)
+        {
+            var fin = au.Value.Date.AddDays(1).ToUniversalTime();   // jour « au » inclus
+            requete = requete.Where(d => d.CreeLe < fin);
+        }
+        var l = await requete.ToListAsync();
         static string Moy(IEnumerable<double> v) => v.Any() ? v.Average().ToString("0.0") : "";
         var sb = new StringBuilder("Type;Nombre;Prise en main moyenne (min);Résolution moyenne (min)\n");
         foreach (var g in l.GroupBy(d => d.TypeRecl!.Nom))
