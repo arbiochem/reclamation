@@ -1,0 +1,12 @@
+@model List<Reclamation.Services.Utilisateur>
+@{ ViewData["Title"] = "Connexion"; }
+<h2>Connexion</h2>
+<p style="color:#b91c1c">@ViewBag.Erreur</p>
+<form asp-controller="Compte" asp-action="Connexion" method="post">
+    <select name="id" required style="flex-basis:100%">
+        <option value="">-- Utilisateur --</option>
+        @foreach (var u in Model) { <option value="@u.Id" selected="@(u.Id == (int)ViewBag.Id)">@u.Nom</option> }
+    </select>
+    <input type="password" name="mdp" placeholder="Mot de passe GLPI" required autocomplete="current-password" style="flex-basis:100%">
+    <button>Se connecter</button>
+</form>

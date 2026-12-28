@@ -2,35 +2,31 @@
 @using Reclamation.Services
 @{ var users = (List<Utilisateur>)ViewBag.Users; }
 @{ ViewData["Title"] = "Réclamations"; }
-<h2>Nouvelle réclamation</h2><small>Poste : @(ViewBag.Mac ?? "MAC introuvable") · <a href="/Parametres">Paramètres</a></small>
-<form id="f" method="post">
-    @Html.AntiForgeryToken()
-
-<h6>Type :</h6><select name="type" required>@foreach (var t in Model) { <option value="@t.Id">@t.Nom</option> }</select>
-<h6>Nature :</h6><select name="nature"><option value="1">Incident</option><option value="2">Demande</option></select>
-<select name="lieu">
-    <option value="0">-- Lieu --</option>
-    @foreach (var x in (List<Lieu>)ViewBag.Lieux) {
-        <option value="@x.Id">@x.Nom</option>
-    }
-</select>
-
-<select name="demandeur" required>
-    <option value="">-- Demandeur --</option>
-    @foreach (var u in users) {
-    <option value="@u.Id">@u.Nom</option>
-}
-</select>
-<label style="flex-basis:100%">Observateurs (facultatif, Ctrl + clic pour plusieurs)</label>
-<select name="observateurs" multiple size="5" style="flex-basis:100%">
-    @foreach (var u in users) {
-    <option value="@u.Id">@u.Nom</option>
-}
-</select>
-
-<textarea name="message" placeholder="Message" required></textarea><button>Envoyer</button>
-                             </form>
-<button onclick="Notification.requestPermission()" hidden>Activer les notifications</button>
+<h2>Nouvelle réclamation</h2><small>Poste : @(ViewBag.Mac ?? "MAC introuvable")</small>
+<form id="f" method="post">@Html.AntiForgeryToken()
+    <div class="champ"><label>Type</label>
+        <select name="type" required>@foreach (var t in Model) { <option value="@t.Id">@t.Nom</option> }</select></div>
+    <div class="champ"><label>Nature</label>
+        <select name="nature"><option value="1">Incident</option><option value="2">Demande</option></select></div>
+    <div class="champ"><label>Lieu</label>
+        <select name="lieu"><option value="0">-- Choisir --</option>@foreach (var x in (List<Lieu>)ViewBag.Lieux) { <option value="@x.Id">@x.Nom</option> }</select></div>
+    <div class="champ large"><label>Demandeur</label>
+        @if (User.HasClaim(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier))
+        {
+            <input value="@User.Identity!.Name" readonly>
+        }
+        else
+        {
+            <select name="demandeur" required><option value="">-- Choisir --</option>@foreach (var u in users) { <option value="@u.Id">@u.Nom</option> }</select>
+        }
+    </div>
+    <div class="champ large"><label>Observateurs (facultatif)</label>
+        <select name="observateurs" multiple size="5">@foreach (var u in users) { <option value="@u.Id">@u.Nom</option> }</select></div>
+    <div class="champ large"><label>Message</label>
+        <textarea name="message" placeholder="Décrivez le problème" required></textarea></div>
+    <div class="actions"><button>Envoyer la réclamation</button></div>
+</form>
+<button onclick="Notification.requestPermission()">Activer les notifications</button>
 <h2>Notifications</h2><div id="l"></div>
 @section Scripts {
 <script src="~/js/app.js" asp-append-version="true"></script>

@@ -7,7 +7,17 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
 </head>
 <body>
-    <header><b>Réclamations</b><nav><a href="/">Accueil</a><a href="/Parametres">Paramètres</a></nav></header>
+    <header>
+        <b>Réclamations</b>
+        <nav><a href="/">Accueil</a><a href="/Parametres">Paramètres</a></nav>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Compte" asp-action="Deconnexion" method="post" class="compte">
+                <span>@User.Identity.Name</span>
+                <button>Déconnexion</button>
+            </form>
+        }
+    </header>
     <main>@RenderBody()</main>
     @await RenderSectionAsync("Scripts", required: false)
     <footer>Développé par l'équipe IT Arbiochem © @DateTime.Now.Year</footer>

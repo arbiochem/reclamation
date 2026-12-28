@@ -1,12 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Reclamation.Services;
+using System.Security.Claims;
 namespace Reclamation.Controllers;
 public class HomeController(Db db, Glpi glpi) : Controller
 {
     string? MacClient => Mac.Lire(HttpContext);
 
     // Appelé par le pop-up : mémorise la MAC du PC dans le navigateur
+    [AllowAnonymous]
     public IActionResult Identifier(string mac)
     {
         Response.Cookies.Append("mac", mac ?? "", new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), HttpOnly = true, SameSite = SameSiteMode.Lax });
@@ -24,6 +27,7 @@ public class HomeController(Db db, Glpi glpi) : Controller
         return View(await db.Types.ToListAsync());
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Liste()
     {
         var mac = MacClient;
@@ -34,7 +38,7 @@ public class HomeController(Db db, Glpi glpi) : Controller
             .OrderByDescending(d => d.Id).ToListAsync();
         return Json(l.Select(d => new {
             d.Id, type = d.TypeRecl!.Nom, d.Expediteur, d.Message, d.Technicien, d.GlpiId,
-            statut = d.Statut.ToString(), d.Solution,
+            statut = d.Statut.ToString(), d.Solution, d.Justification,
             duree = d.ResoluLe == null ? null : Duree(d.ResoluLe.Value - d.CreeLe), tech = mes.Contains(d.TypeReclId), mien = d.MacExpediteur == mac }));
     }
 
@@ -43,13 +47,15 @@ public class HomeController(Db db, Glpi glpi) : Controller
     [HttpPost]
     public async Task<IActionResult> Envoyer(int type, int demandeur, int[] observateurs, string message, int nature, int lieu)
     {
+        if (User.Identity?.IsAuthenticated == true)
+            demandeur = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var mac = MacClient;
         var t = await db.Types.FindAsync(type);
         var nom = (await glpi.Utilisateurs()).FirstOrDefault(u => u.Id == demandeur)?.Nom;
         if (mac == null || t == null || nom == null || string.IsNullOrWhiteSpace(message))
             return BadRequest("Champs manquants ou adresse MAC introuvable.");
         var id = await glpi.Creer($"[{t.Nom}] Réclamation de {nom}", message, demandeur, observateurs, nature, lieu);
-        db.Demandes.Add(new Demande { TypeReclId = type, Expediteur = nom, MacExpediteur = mac, Message = message, GlpiId = id });
+        db.Demandes.Add(new Demande { TypeReclId = type, Nature = nature, Expediteur = nom, MacExpediteur = mac, Message = message, GlpiId = id });
         await db.SaveChangesAsync();
         return Ok();
     }
@@ -69,7 +75,20 @@ public class HomeController(Db db, Glpi glpi) : Controller
                     .SetProperty(x => x.Technicien, p.Nom).SetProperty(x => x.PrisLe, DateTime.UtcNow));
             return n == 1 ? Ok() : Conflict("Demande déjà prise.");
         }
-        if (action2 == "resoudre" && p != null && d.Statut == Statut.Pris)
+        if (action2 == "attendre" && p != null && d.Statut == Statut.Pris)
+        {
+            if (string.IsNullOrWhiteSpace(solution)) return BadRequest("La justification est obligatoire.");
+            try { await glpi.Attendre(d.GlpiId, p.Nom + " : " + solution.Trim()); }
+            catch (HttpRequestException ex) { return BadRequest(ex.Message); }
+            d.Justification = solution.Trim(); d.Statut = Statut.Attente;
+        }
+        else if (action2 == "reprendre" && p != null && d.Statut == Statut.Attente)
+        {
+            try { await glpi.Reprendre(d.GlpiId); }
+            catch (HttpRequestException ex) { return BadRequest(ex.Message); }
+            d.Statut = Statut.Pris;
+        }
+        else if (action2 == "resoudre" && p != null && d.Statut == Statut.Pris)
         {
             if (string.IsNullOrWhiteSpace(solution)) return BadRequest("Indiquez ce que vous avez fait.");
             d.Solution = solution.Trim();

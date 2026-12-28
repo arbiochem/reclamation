@@ -1,2 +1,2 @@
 namespace Reclamation;
-public enum Statut { Nouveau, Pris, Resolu, Cloture }
+public enum Statut { Nouveau, Pris, Resolu, Cloture, Attente }

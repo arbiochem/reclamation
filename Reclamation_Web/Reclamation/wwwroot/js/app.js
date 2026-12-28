@@ -9,7 +9,8 @@ f.onsubmit = async e => { e.preventDefault(); const b = e.submitter; b.disabled 
 function texte(d) {
   if (d.statut === 'Pris') return 'Prise en main par ' + d.technicien;
   if (d.statut === 'Resolu') return `Résolue par ${d.technicien} en ${d.duree}\nSolution : ${d.solution ?? ''}`;
-  return 'En attente';
+  if (d.statut === 'Attente') return `En attente (${d.technicien})\nJustification : ${d.justification}`;
+  return 'Nouvelle';
 }
 async function charger() {
   const data = (await (await fetch('/Home/Liste')).json()).filter(d => d.statut !== 'Resolu' || d.mien);
@@ -18,19 +19,21 @@ async function charger() {
     data.filter(d => !vus.has(d.id + d.statut)).forEach(d => new Notification(d.type + ' (GLPI #' + d.glpiId + ')', { body: d.expediteur + ' : ' + texte(d) }));
   if (vus) data.filter(d => !vus.has(d.id + d.statut)).forEach(d => popup('🔔 ' + d.type + ' : ' + d.expediteur, d.message + '\n' + texte(d)));
   if (vus && data.some(d => !vus.has(d.id + d.statut))) window.chrome?.webview?.postMessage('nouveau');
-    vus = cles;
-    const occupe = data.some(d => d.tech && (d.statut === 'Nouveau' || d.statut === 'Pris'));
-    const petit = f.previousElementSibling;
-    [f, petit, petit.previousElementSibling].forEach(e => e.style.display = occupe ? 'none' : '');
+  vus = cles;
+  const occupe = data.some(d => (d.statut === 'Nouveau' || d.statut === 'Pris') && (d.mien || d.tech));
+  const petit = f.previousElementSibling;
+  [f, petit, petit.previousElementSibling].forEach(e => e.style.display = occupe ? 'none' : '');
   l.replaceChildren(...data.map(d => {
     const n = document.createElement('div'); n.className = 'n ' + d.statut;
     n.textContent = `${d.type} · GLPI #${d.glpiId} · ${d.expediteur}\n${d.message}\n${texte(d)}\n`;
     const bouton = (label, a) => { const b = document.createElement('button'); b.textContent = label;
       b.onclick = () => { const x = new FormData();
         if (a === 'resoudre') { x.append('id', d.id); x.append('action2', a); resoudre(x); return; }
+        if (a === 'attendre') { const m = prompt('Justification de la mise en attente :'); if (!m?.trim()) return; x.append('solution', m); }
         b.disabled = true; x.append('id', d.id); x.append('action2', a); post('/Home/Agir', x); }; n.append(b); };
     if (d.tech && d.statut === 'Nouveau') bouton('Prendre', 'prendre');
-    if (d.tech && d.statut === 'Pris') bouton('Résolu', 'resoudre');
+    if (d.tech && d.statut === 'Pris') { bouton('Résolu', 'resoudre'); bouton('En attente', 'attendre'); }
+    if (d.tech && d.statut === 'Attente') bouton('Reprendre', 'reprendre');
     if (d.mien && d.statut === 'Resolu') bouton('Clôturer', 'cloturer');
     return n;
   }));
@@ -39,14 +42,14 @@ charger(); setInterval(charger, 5000);
 
 // Pop-up en bas à droite, avec un bip
 function popup(titre, message) {
-    let zone = document.getElementById('popups');
-    if (!zone) { zone = document.createElement('div'); zone.id = 'popups'; document.body.append(zone); }
-    const p = document.createElement('div');
-    p.className = 'popup';
-    p.textContent = titre + '\n' + message;
-    p.onclick = () => p.remove();
-    zone.replaceChildren(p);              // une seule notification à la fois
-    setTimeout(() => p.remove(), 1000);   // fermeture automatique après 1 s
+  let zone = document.getElementById('popups');
+  if (!zone) { zone = document.createElement('div'); zone.id = 'popups'; document.body.append(zone); }
+  const p = document.createElement('div');
+  p.className = 'popup';
+  p.textContent = titre + '\n' + message;
+  p.onclick = () => p.remove();
+  zone.replaceChildren(p);              // une seule notification à la fois
+  setTimeout(() => p.remove(), 8000);
 }
 
 // Observateurs : recherche avec suggestions, comme dans GLPI
@@ -109,4 +112,3 @@ function resoudre(donnees) {
   document.body.append(d);
   d.showModal();
 }
-

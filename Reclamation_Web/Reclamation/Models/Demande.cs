@@ -15,5 +15,6 @@ public class Demande
     public DateTime? ResoluLe { get; set; }
     public DateTime? ClotureLe { get; set; }
     public string? Solution { get; set; }
+    public string? Justification { get; set; }
     public int Nature { get; set; } = 1;
 }
